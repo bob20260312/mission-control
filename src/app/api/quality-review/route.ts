@@ -5,6 +5,7 @@ import { validateBody, qualityReviewSchema } from '@/lib/validation'
 import { mutationLimiter } from '@/lib/rate-limit'
 import { logger } from '@/lib/logger'
 import { eventBus } from '@/lib/event-bus'
+import { triggerReportTo } from '@/lib/task-dispatch'
 
 export async function GET(request: NextRequest) {
   const auth = requireRole(request, 'viewer')
@@ -108,6 +109,16 @@ export async function POST(request: NextRequest) {
     if (status === 'approved') {
       db.prepare('UPDATE tasks SET status = ?, updated_at = unixepoch() WHERE id = ? AND workspace_id = ?')
         .run('done', taskId, workspaceId)
+      
+      // Get agent response for report_to
+      const reviewRow = db.prepare('SELECT outcome FROM tasks WHERE id = ?').get(taskId) as { outcome: string } | undefined
+      const agentResponse = reviewRow?.outcome || ''
+      
+      // Trigger report_to follow-up task
+      triggerReportTo(taskId, agentResponse).catch(err => 
+        logger.error({ err, taskId }, 'triggerReportTo failed')
+      )
+      
       eventBus.broadcast('task.status_changed', {
         id: taskId,
         status: 'done',

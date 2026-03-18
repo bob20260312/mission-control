@@ -2155,5 +2155,6 @@
     "tabStatus": "Status",
     "unhealthy": "Unhealthy",
     "unreachable": "Unreachable"
-  }
+  },
+  "reportTo": "Report To"
 }
