@@ -472,8 +472,8 @@ export async function dispatchAssignedTasks(): Promise<{ ok: boolean; message: s
           deliver: false,
         }
         // Route to appropriate model tier based on task complexity.
-        // null = no override, agent uses its own configured default model.
-        if (dispatchModel) invokeParams.model = dispatchModel
+        // Use extraSystemPrompt instead of model param (model is not supported by Gateway)
+        if (dispatchModel) invokeParams.extraSystemPrompt = `[System: Use ${dispatchModel} model for this task if available.]`
 
         // Use --expect-final to block until the agent completes and returns the full
         // response payload (result.payloads[0].text). The two-step agent → agent.wait
@@ -592,5 +592,118 @@ export async function dispatchAssignedTasks(): Promise<{ ok: boolean; message: s
   return {
     ok: failed.length === 0,
     message: `Dispatched ${succeeded}/${tasks.length} tasks${failSummary}`,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Report To - Trigger follow-up tasks when completed
+// ---------------------------------------------------------------------------
+
+interface ReportToConfig {
+  agent: string           // Next agent to report to
+  title?: string          // Optional: custom title for follow-up task
+  description?: string    // Optional: custom description
+  priority?: string       // Optional: priority (default: same as parent)
+  delaySeconds?: number   // Optional: delay before triggering (default: 0)
+}
+
+/**
+ * When a task is completed, check if there's a follow-up task configured
+ * and trigger the next agent via Gateway.
+ */
+export async function triggerReportTo(
+  completedTaskId: number,
+  agentResponseText?: string
+): Promise<{ ok: boolean; message: string }> {
+  const db = getDatabase()
+
+  // Get completed task
+  const task = db.prepare(`
+    SELECT id, title, description, assigned_to, priority, metadata, workspace_id
+    FROM tasks WHERE id = ?
+  `).get(completedTaskId) as (DispatchableTask & { metadata: string }) | undefined
+
+  if (!task) {
+    return { ok: false, message: `Task ${completedTaskId} not found` }
+  }
+
+  // Parse metadata for report_to config
+  let reportTo: ReportToConfig | null = null
+  try {
+    const meta = task.metadata ? JSON.parse(task.metadata) : {}
+    reportTo = meta.report_to || null
+  } catch {
+    reportTo = null
+  }
+
+  if (!reportTo) {
+    return { ok: true, message: 'No report_to configured' }
+  }
+
+  const nextAgent = reportTo.agent
+  const nextTitle = reportTo.title || `继续任务: ${task.title}`
+  const nextDescription = reportTo.description || 
+    `前序任务已完成: ${task.title}\n\n前序任务产出:\n${agentResponseText?.substring(0, 2000) || 'N/A'}`
+  const nextPriority = reportTo.priority || task.priority || 'medium'
+
+  logger.info(
+    { taskId: completedTaskId, nextAgent, nextTitle },
+    'Triggering report_to follow-up task'
+  )
+
+  // Build the prompt for the next agent
+  const prompt = `前序任务已完成，现在继续执行后续任务。
+
+## 前序任务
+- 任务ID: TASK-${completedTaskId}
+- 任务标题: ${task.title}
+- 执行Agent: ${task.assigned_to}
+- 产出结果: ${agentResponseText || 'N/A'}
+
+## 当前任务
+${nextDescription}
+
+请继续完成此任务。`
+
+  // Dispatch to next agent via Gateway
+  const invokeParams = {
+    message: prompt,
+    agentId: nextAgent,
+    idempotencyKey: `report-to-${completedTaskId}-${Date.now()}`,
+    deliver: false,
+  }
+
+  try {
+    const result = await runOpenClaw(
+      ['gateway', 'call', 'agent', '--expect-final', '--timeout', '120000', '--params', JSON.stringify(invokeParams), '--json'],
+      { timeoutMs: 125_000 }
+    )
+
+    const payload = parseGatewayJson(result.stdout)
+    const response = parseAgentResponse(
+      payload?.result ? JSON.stringify(payload.result) : result.stdout
+    )
+
+    // Log the follow-up task
+    db_helpers.logActivity(
+      'task_report_to',
+      'task',
+      completedTaskId,
+      'system',
+      `Report to ${nextAgent}: ${nextTitle}`,
+      { nextAgent, nextTitle, responseLength: response.text?.length || 0 },
+      task.workspace_id
+    )
+
+    return {
+      ok: true,
+      message: `Report to ${nextAgent} triggered successfully`
+    }
+  } catch (error: any) {
+    logger.error({ err: error, taskId: completedTaskId, nextAgent }, 'Report to failed')
+    return {
+      ok: false,
+      message: `Report to failed: ${error.message}`
+    }
   }
 }

@@ -9,6 +9,7 @@ import { resolveMentionRecipients } from '@/lib/mentions';
 import { normalizeTaskCreateStatus } from '@/lib/task-status';
 import { pushTaskToGitHub } from '@/lib/github-sync-engine';
 import { pushTaskToGnap } from '@/lib/gnap-sync';
+import { handleTaskCompletion } from "@/lib/task-reporting";
 import { config } from '@/lib/config';
 
 function formatTicketRef(prefix?: string | null, num?: number | null): string | undefined {
@@ -403,6 +404,13 @@ export async function PUT(request: NextRequest) {
         status: task.status,
         updated_at: Math.floor(Date.now() / 1000),
       });
+      
+      // Trigger task completion reporting
+      if (task.status === 'done') {
+        handleTaskCompletion(task.id, workspaceId).catch(err => {
+          logger.error({ taskId: task.id, err }, 'Task completion reporting failed');
+        });
+      }
     }
 
     return NextResponse.json({ success: true, updated: tasks.length });
