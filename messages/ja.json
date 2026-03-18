@@ -672,7 +672,9 @@
     "submit": "送信",
     "loadingTranscript": "トランスクリプトを読み込み中...",
     "noSessionMessages": "セッションメッセージなし",
-    "dunkIt": "完了"
+    "dunkIt": "完了",
+    "reportTo": "報告先",
+    "noReporting": "報告なし"
   },
   "cronManagement": {
     "title": "Cron管理",

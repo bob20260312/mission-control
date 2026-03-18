@@ -821,7 +821,9 @@
     "submit": "Submit",
     "loadingTranscript": "Loading transcript...",
     "noSessionMessages": "No session messages",
-    "dunkIt": "Dunk It"
+    "dunkIt": "Dunk It",
+    "reportTo": "Report To",
+    "noReporting": "No reporting"
   },
   "cronManagement": {
     "title": "Cron Management",
@@ -2155,6 +2157,5 @@
     "tabStatus": "Status",
     "unhealthy": "Unhealthy",
     "unreachable": "Unreachable"
-  },
-  "reportTo": "Report To"
+  }
 }

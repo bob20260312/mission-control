@@ -672,7 +672,9 @@
     "submit": "إرسال",
     "loadingTranscript": "جارٍ تحميل النص...",
     "noSessionMessages": "لا توجد رسائل جلسة",
-    "dunkIt": "أنجزها"
+    "dunkIt": "أنجزها",
+    "reportTo": "يُبلّغ إلى",
+    "noReporting": "بدون تقرير"
   },
   "cronManagement": {
     "title": "إدارة Cron",

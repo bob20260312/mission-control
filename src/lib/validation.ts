@@ -39,6 +39,7 @@ export const createTaskSchema = z.object({
   project_id: z.number().int().positive().optional(),
   assigned_to: z.string().max(100).optional(),
   created_by: z.string().max(100).optional(),
+  report_to: z.string().max(100).optional(),
   due_date: z.number().int().min(0).max(4102444800).optional(), // max ~2100-01-01
   estimated_hours: z.number().min(0).max(10000).optional(),
   actual_hours: z.number().min(0).max(10000).optional(),

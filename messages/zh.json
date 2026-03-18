@@ -910,7 +910,9 @@
     "submit": "提交",
     "loadingTranscript": "加载记录中...",
     "noSessionMessages": "无会话消息",
-    "dunkIt": "完成"
+    "dunkIt": "完成",
+    "reportTo": "汇报给",
+    "noReporting": "不汇报"
   },
   "cronManagement": {
     "title": "定时任务管理",

@@ -11,6 +11,8 @@ import { syncSkillsFromDisk } from './skill-sync'
 import { syncLocalAgents } from './local-agent-sync'
 import { dispatchAssignedTasks, runAegisReviews } from './task-dispatch'
 import { spawnRecurringTasks } from './recurring-tasks'
+import { gitWorkflowHandler } from './git-workflow'
+import { taskAutomationHandler } from './task-automation'
 
 const BACKUP_DIR = join(dirname(config.dbPath), 'backups')
 
@@ -224,6 +226,14 @@ export function initScheduler() {
   syncAgentsFromConfig('startup').catch(err => {
     logger.warn({ err }, 'Agent auto-sync failed')
   })
+
+  // Initialize Git Workflow Handler
+  try {
+    gitWorkflowHandler.init()
+    taskAutomationHandler.init()
+  } catch (err) {
+    logger.warn({ err }, 'Git workflow handler init failed')
+  }
 
   // Register tasks
   const now = Date.now()

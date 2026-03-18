@@ -78,3 +78,38 @@ Database path: `MISSION_CONTROL_DB_PATH` (defaults to `.data/mission-control.db`
 - **better-sqlite3**: Native addon -- needs rebuild when switching Node versions (`pnpm rebuild better-sqlite3`)
 - **AUTH_PASS with `#`**: Quote it (`AUTH_PASS="my#pass"`) or use `AUTH_PASS_B64` (base64-encoded)
 - **Gateway optional**: Set `NEXT_PUBLIC_GATEWAY_OPTIONAL=true` for standalone deployments without gateway connectivity
+
+## Git Workflow for Engineers
+
+所有开发任务必须使用自动化 Git 工作流（`engineer-git-workflow` 技能）：
+
+### 自动触发机制
+- **任务开始** (assigned → in_progress): 自动创建 worktree
+- **任务完成** (in_progress → review): 自动测试并提交
+- **审核通过** (quality_review → done): 自动推送并清理
+- **审核拒绝** (quality_review → in_progress): 保留 worktree 供修复
+
+### Worktree 配置
+- **位置**: `.git/worktrees/task-{id}/`
+- **分支命名**: `feature/task-{id}-{slug}`
+- **并行支持**: 多个任务可同时在不同 worktree 中开发
+
+### 测试要求
+提交前必须通过：
+- `pnpm typecheck` - 类型检查
+- `pnpm lint` - 代码规范
+- `pnpm test` - 单元测试
+
+### 提交规范
+格式: `<type>(task-{id}): <description>`
+类型: `feat` | `fix` | `docs` | `refactor` | `test` | `chore`
+
+### 分支策略
+- **推送时机**: 仅在 Aegis 审核通过后自动推送
+- **分支保留**: 推送后保留远程分支，等待手动 merge
+- **清理时机**: merge 到 main 后手动删除远程分支
+
+### 注意事项
+- 不要手动操作 worktree，所有操作由技能自动管理
+- 不要直接推送代码，等待审核通过后自动推送
+- 确保 `.git/worktrees/` 在 .gitignore 中

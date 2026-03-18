@@ -672,7 +672,9 @@
     "submit": "Einreichen",
     "loadingTranscript": "Transkript laden...",
     "noSessionMessages": "Keine Sitzungsnachrichten",
-    "dunkIt": "Erledigen"
+    "dunkIt": "Erledigen",
+    "reportTo": "Berichtet an",
+    "noReporting": "Keine Berichterstattung"
   },
   "cronManagement": {
     "title": "Cron-Verwaltung",

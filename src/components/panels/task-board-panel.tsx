@@ -742,9 +742,9 @@ export function TaskBoardPanel() {
             <div className="h-9 w-24 bg-surface-1 rounded-md animate-pulse" />
           </div>
         </div>
-        <div className="flex-1 flex gap-4 p-4 overflow-x-auto">
+        <div className="flex-1 flex gap-2 p-2">
           {Array.from({ length: 4 }).map((_, colIdx) => (
-            <div key={colIdx} className="flex-1 min-w-80 bg-card border border-border rounded-lg flex flex-col">
+            <div key={colIdx} className="w-full sm:min-w-[280px] bg-card border border-border rounded-lg flex flex-col">
               <div className="p-3 rounded-t-lg bg-surface-1 animate-pulse">
                 <div className="h-5 w-24 bg-surface-2 rounded" />
               </div>
@@ -926,13 +926,13 @@ export function TaskBoardPanel() {
       )}
 
       {/* Kanban Board */}
-      <div className="flex-1 flex gap-4 p-4 overflow-x-auto" role="region" aria-label={t('taskBoard')}>
+      <div className="flex-1 flex gap-2 p-2" role="region" aria-label={t('taskBoard')}>
         {statusColumns.map(column => (
           <div
             key={column.key}
             role="region"
             aria-label={t('columnAriaLabel', { title: column.title, count: tasksByStatus[column.key]?.length || 0 })}
-            className="flex-1 min-w-80 bg-surface-0 border border-border/60 rounded-xl flex flex-col transition-colors duration-200 [&.drag-over]:border-primary/40 [&.drag-over]:bg-primary/[0.02]"
+            className="flex-1 min-w-0 bg-surface-0 border border-border/60 rounded-xl flex flex-col transition-colors duration-200 [&.drag-over]:border-primary/40 [&.drag-over]:bg-primary/[0.02]"
             onDragEnter={(e) => handleDragEnter(e, column.key)}
             onDragLeave={handleDragLeave}
             onDragOver={handleDragOver}
@@ -1981,6 +1981,7 @@ function CreateTaskModal({
     assigned_to: '',
     tags: '',
     target_session: '',
+    report_to: 'none',
   })
   const t = useTranslations('taskBoard')
   const agentSessions = useAgentSessions(formData.assigned_to || undefined)
@@ -2028,6 +2029,11 @@ function CreateTaskModal({
     if (formData.target_session) {
       metadata.target_session = formData.target_session
     }
+    if (formData.report_to && formData.report_to !== 'none') {
+      metadata.reportTo = formData.report_to
+      metadata.reportStatus = 'pending'
+      metadata.reportAttempts = 0
+    }
 
     try {
       const response = await fetch('/api/tasks', {
@@ -2038,6 +2044,7 @@ function CreateTaskModal({
           project_id: formData.project_id ? Number(formData.project_id) : undefined,
           tags: formData.tags ? formData.tags.split(',').map(t => t.trim()) : [],
           assigned_to: formData.assigned_to || undefined,
+          report_to: formData.report_to,
           metadata,
         })
       })
@@ -2136,6 +2143,21 @@ function CreateTaskModal({
                     {agent.name} ({agent.role})
                   </option>
                 ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="create-report-to" className="block text-sm text-muted-foreground mb-1">{t('reportTo')}</label>
+              <select
+                id="create-report-to"
+                value={formData.report_to}
+                onChange={(e) => setFormData(prev => ({ ...prev, report_to: e.target.value }))}
+                className="w-full bg-surface-1 text-foreground border border-border rounded-md px-3 py-2 focus:outline-none focus:ring-1 focus:ring-primary/50"
+              >
+                <option value="none">{t('noReporting') || 'No reporting'}</option>
+                <option value="project-manager">Project Manager</option>
+                <option value="architect">Architect</option>
+                <option value="reviewer">Reviewer</option>
               </select>
             </div>
 
